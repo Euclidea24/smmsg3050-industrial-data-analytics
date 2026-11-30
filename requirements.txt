@@ -1,7 +1,2 @@
-# AI4I 2020 主 pipeline 锁定版本（2026-11-30 首跑环境）
-pandas==3.0.2
-numpy==2.4.4
-scikit-learn==1.9.0
-matplotlib==3.10.9
-PyYAML==6.0.3
-scipy==1.18.1
+# Pinned after the dataset and stack are fixed.
+# Add one dependency per line with an exact version, e.g. pandas==2.2.3
