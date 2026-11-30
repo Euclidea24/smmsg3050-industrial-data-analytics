@@ -1,0 +1,44 @@
+# AI4I 2020 8 格实验矩阵配置（docs/10-methods-plan.md §4）
+# 超参数预注册：8 格内不做网格搜索；测试集只评估一次。
+experiment: ai4i_matrix_v1
+columns_config: configs/ai4i_columns.yaml
+
+split:
+  test_size: 0.3
+  stratify: true
+  seed: 42
+
+cv:
+  n_splits: 5
+  seeds: [42, 2026, 3050]
+
+models:
+  logistic_regression:
+    C: 1.0
+    penalty: l2
+    solver: lbfgs
+    max_iter: 2000
+  cart:
+    criterion: gini
+    max_depth: 4
+    min_samples_leaf: 20
+
+feature_sets:
+  raw: []                 # 5 个传感量 + Type（one-hot 后 7 列）
+  extended: [delta_t, power]  # 原始 + ΔT + Power（one-hot 后 9 列）
+
+class_weights: [none, balanced]
+
+threshold:
+  method: f1_max_on_pooled_oof   # 池化 OOF 上最大化 F1
+  recall_floor: 0.80             # 另报 recall >= 0.80 的运行点（该点取满足约束下 precision 最高）
+
+evaluation:
+  primary_metric: average_precision   # AP / PR-AUC
+  bootstrap_resamples: 2000
+  bootstrap_seed: 42
+  permutation_repeats: 5
+
+selection:
+  near_tie_sd_factor: 1.0   # 前两名均值差 < 配对折差 1 个 SD 视为持平
+  simplicity_order: [raw_before_extended, lr_before_cart, none_before_balanced]

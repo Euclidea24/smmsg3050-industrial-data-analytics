@@ -1,0 +1,23 @@
+{
+  "selected_cell": "C7",
+  "n_test": 3000,
+  "test_positive": 102,
+  "test_prevalence": 0.034,
+  "ap": 0.6634073530069835,
+  "ap_ci95": [
+    0.5794510130427188,
+    0.7406518693176912
+  ],
+  "roc_auc": 0.9417245158933137,
+  "threshold_f1_max": 0.8275862068965517,
+  "confusion_at_f1_max": {
+    "tn": 2898,
+    "fp": 0,
+    "fn": 43,
+    "tp": 59,
+    "precision": 1.0,
+    "recall": 0.5784313725490197
+  },
+  "evaluated_at": "2026-11-30T10:32:32.550582+00:00",
+  "threshold_file_sha256": "8fca15436549892f6fe934219205c367dd1666ca4b404dee29f6e41f85bd2c0c"
+}
