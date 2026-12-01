@@ -2,7 +2,7 @@
 
 **Rubric:** Accuracy (20 points) · Evaluation (6 points)  
 **Owner:** TBD  
-**Status:** 主 pipeline 首跑完成（2026-11-30）
+**Status:** 主 pipeline 首跑完成（2026-11-30）；随机森林正式重评完成（2026-12-01，当前主指标 AP 0.9015，第 2 次、已披露的测试集评估）
 
 ## Environment
 
@@ -26,6 +26,8 @@
 |---|---|---|
 | 全流程（步骤 1-10） | `python scripts/run_ai4i_matrix.py --config configs/ai4i_matrix.yaml` | 约 27 秒 |
 | 泄漏/审计/评估检查 | `python tests/test_ai4i_audit.py && python tests/test_ai4i_leakage.py && python tests/test_ai4i_eval.py`（亦兼容 pytest） | 约 8 秒 |
+| 强模型筛选（OOF，不触测试集） | `python scripts/stronger_models_check.py` | 约 17 秒 |
+| 随机森林正式重评（第 2 次测试评估） | `python scripts/run_rf_final.py` | 约 19 秒 |
 
 ## Clean-machine test
 
@@ -44,5 +46,8 @@ Known nondeterminism: 无已知不确定性；同环境同配置复跑 AP 差异
 | 报告 §4 表：8 格 OOF AP | 见 ai4i_matrix_oof.csv（C1–C8，各 15 个折外分数） | 0dbc98c | 同上 | 同上 | 同上 | reports/tables/ai4i_matrix_oof.csv | 待复核 |
 | 报告 §5：常数基线 | AP = 0.0340，accuracy = 0.9660 | 0dbc98c | 同上 | 同上 | 同上 | reports/tables/ai4i_baseline.csv | 待复核 |
 | 报告 §6：置换重要性 | 见 ai4i_importance.csv（选中格 C7，15 折均值±SD） | 0dbc98c | 同上 | 同上 | 同上 | reports/tables/ai4i_importance.csv | 待复核 |
+| 报告 §5 表：测试集主指标（随机森林，第 2 次评估） | AP = 0.9015 [95% CI 0.8481, 0.9466]，ROC-AUC = 0.9754 | 68db4ba | `python scripts/run_rf_final.py` | 脚本内参数（n=300，seed 42） | dc6630cd…bc8a8e | reports/tables/rf_test_metrics.json → `test_ap`, `test_ap_ci95`, `test_roc_auc` | 待复核 |
+| 报告 §5 表：RF 混淆矩阵（阈值 0.3789） | TP=86, FP=9, FN=16, TN=2889（精确率 0.905，召回 0.843） | 68db4ba | 同上 | 同上 | 同上 | rf_test_metrics.json → `confusion_at_f1max` | 待复核 |
+| 报告 §6：RF 置换重要性 | 转速 0.374 > ΔT 0.314 > 磨损 0.237 > 功率 0.209 > 扭矩 0.061 | 68db4ba | 同上 | 同上 | 同上 | reports/tables/rf_importance.csv | 待复核 |
 
 注：首跑在代码提交前执行，`reports/tables/ai4i_run_manifest.json` 中的 `commit` 字段记录的是基线提交 d4775ea；生成这些数字的代码即提交 0dbc98c，二者代码内容一致。
