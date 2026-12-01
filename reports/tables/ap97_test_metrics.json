@@ -1,0 +1,68 @@
+{
+  "winner": "RF-PHYS",
+  "test_evaluation_number": 3,
+  "previous_evaluations": [
+    "CART C7 AP 0.6634",
+    "RF AP 0.9015 [0.8481, 0.9466]"
+  ],
+  "oof_ap_pooled": 0.9004,
+  "threshold_f1max": 0.6767,
+  "test_ap": 0.9158,
+  "test_ap_ci95": [
+    0.8625,
+    0.9575
+  ],
+  "test_roc_auc": 0.9813,
+  "confusion_at_f1max": {
+    "tp": 81,
+    "fp": 2,
+    "fn": 21,
+    "tn": 2896,
+    "precision": 0.9759,
+    "recall": 0.7941
+  },
+  "screening": [
+    {
+      "config": "RF-BASE (参考)",
+      "oof_ap_mean": 0.8706,
+      "oof_ap_std": 0.0384,
+      "oof_ap_pooled": 0.8746
+    },
+    {
+      "config": "RF-PHYS",
+      "oof_ap_mean": 0.8971,
+      "oof_ap_std": 0.034,
+      "oof_ap_pooled": 0.9004
+    },
+    {
+      "config": "ExtraTrees-PHYS",
+      "oof_ap_mean": 0.8648,
+      "oof_ap_std": 0.0375,
+      "oof_ap_pooled": 0.8684
+    },
+    {
+      "config": "HistGB-PHYS",
+      "oof_ap_mean": 0.8722,
+      "oof_ap_std": 0.0323,
+      "oof_ap_pooled": 0.8842
+    },
+    {
+      "config": "LGBM-BASE",
+      "oof_ap_mean": 0.8541,
+      "oof_ap_std": 0.0364,
+      "oof_ap_pooled": 0.8637
+    },
+    {
+      "config": "LGBM-PHYS",
+      "oof_ap_mean": 0.8876,
+      "oof_ap_std": 0.0365,
+      "oof_ap_pooled": 0.8895
+    },
+    {
+      "config": "LGBM-PHYS-tuned",
+      "oof_ap_mean": 0.8899,
+      "oof_ap_std": 0.0344,
+      "oof_ap_pooled": 0.8925
+    }
+  ]
+}

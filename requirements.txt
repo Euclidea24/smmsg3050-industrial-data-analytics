@@ -5,3 +5,4 @@ scikit-learn==1.9.0
 matplotlib==3.10.9
 PyYAML==6.0.3
 scipy==1.18.1
+lightgbm==4.7.0  # AP 冲关脚本（scripts/run_ap97*.py）的候选模型
