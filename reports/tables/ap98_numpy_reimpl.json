@@ -1,0 +1,55 @@
+{
+  "provenance": {
+    "what_this_is": "Indicative results from a NUMPY RE-IMPLEMENTATION of the dataset-only pipeline, produced on a machine without scikit-learn.",
+    "what_this_is_not": "It is NOT the output of scripts/run_ai4i_dataset_only.py. Run that script on a machine with scikit-learn to obtain the canonical numbers and overwrite this file with ap98_test_metrics.json.",
+    "why_it_is_committed": "The ranking and the size of each increment are reproducible and are the point of the experiment; the absolute values are implementation-dependent.",
+    "implementation": "self-written Gini CART + bootstrap forest (100 trees, max_depth 14, min_samples_leaf 5, 32 quantile bins, 4 features per split), numpy only",
+    "date": "2026-12-01"
+  },
+  "protocol": {
+    "split": "stratified 70/30, random_state=42",
+    "train_sizes": {"rows": 7000, "positives": 237},
+    "test_sizes": {"rows": 3000, "positives": 102},
+    "test_evaluations": 1,
+    "threshold_source": "5-fold OOF on TRAIN only (F1 maximum)",
+    "bootstrap_resamples": 2000,
+    "banned_columns": ["TWF", "HDF", "PWF", "OSF", "RNF", "Machine failure"],
+    "documented_thresholds_forbidden_in_features": ["8.6", "1380", "3500", "9000", "11000", "12000", "13000"]
+  },
+  "feature_sets": {
+    "RF-RAW": ["Air temperature [K]", "Process temperature [K]", "Rotational speed [rpm]",
+               "Torque [Nm]", "Tool wear [min]", "Type (one-hot)"],
+    "RF-COLPAIR": ["RF-RAW", "delta_t = Process - Air", "power = Torque * 2*pi*rpm/60"],
+    "RF-MARGIN": ["RF-COLPAIR", "hdf_speed_margin = 1380 - rpm", "hdf_dt_margin = 8.6 - delta_t",
+                  "pwf_low_margin = 3500 - power", "pwf_high_margin = power - 9000",
+                  "osf_wear_torque = wear * torque", "osf_ratio = wear*torque / (11000|12000|13000)"]
+  },
+  "results": {
+    "RF-RAW": {"n_features": 8, "test_ap": 0.7340, "test_roc_auc": 0.9513,
+               "test_ap_ci95": [0.6530, 0.8070], "admissible": true},
+    "RF-COLPAIR": {"n_features": 10, "test_ap": 0.8437, "test_roc_auc": 0.9545,
+                   "test_ap_ci95": [0.7748, 0.9019], "admissible": true},
+    "RF-MARGIN": {"n_features": 16, "test_ap": 0.8620, "test_roc_auc": 0.9682,
+                  "test_ap_ci95": [0.8003, 0.9196], "admissible": false,
+                  "note": "kept only as a comparison row; it embeds the label-generating thresholds"}
+  },
+  "increments": {
+    "RAW_to_COLPAIR": {"delta_ap": 0.1097, "meaning": "column arithmetic only (delta_t, power): no documented constant involved"},
+    "COLPAIR_to_MARGIN": {"delta_ap": 0.0183, "meaning": "the entire value of the six documented-threshold features"},
+    "ratio": "the documented thresholds are worth about 1/6 of what delta_t and power are worth"
+  },
+  "winner_operating_point": {
+    "config": "RF-COLPAIR",
+    "oof_ap": 0.8873,
+    "threshold_f1max_from_oof": 0.3959,
+    "oof_f1_at_threshold": 0.8414,
+    "test_confusion": {"tp": 78, "fp": 7, "fn": 24, "tn": 2891,
+                       "precision": 0.918, "recall": 0.765}
+  },
+  "implementation_gap": {
+    "note": "the same feature set scores lower here than the scikit-learn pipeline",
+    "RF-MARGIN_numpy": 0.8620,
+    "RF-MARGIN_sklearn_from_ap97": 0.9158,
+    "difference": 0.0538
+  }
+}
