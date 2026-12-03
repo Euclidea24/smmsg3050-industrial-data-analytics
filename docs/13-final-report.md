@@ -357,6 +357,10 @@ temperature slightly raises the score, because delta_t already carries that diff
   ```
 - **Fixed seeds (42 / 2026 / 3050) and fold-hash checks** make folds byte-identical
   across runs; every number in this report is script output, not hand transcription.
+- **AI usage.** The project direction, the experiment plan, and every decision to revise or
+  iterate on a model came from team discussion. AI tools were used to write model-related
+  code, to assist data processing, and to polish the wording of this report. Generated code
+  was run and read before use; every number quoted here is script output.
 
 ---
 
