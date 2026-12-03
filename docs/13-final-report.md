@@ -156,8 +156,10 @@ C1–C8 = 2 model classes (Logistic Regression / shallow CART, depth 4) x 2 feat
 (none / balanced), each evaluated with 5 folds x 3 seeds = 15 OOF AP values per cell.
 
 The winner under the pre-registered near-tie rule ("if the top two means differ by less
-than one paired SD, prefer the simpler cell") was **C7: CART + extended features +
-balanced weights**. Evaluated once on the locked test set (evaluation #1, disclosed):
+than one paired SD, prefer the simpler cell") was **C7: CART with the extended feature
+set and no class weighting**. (C8 is the same cell with balanced weights: 0.590 against
+C7's 0.581 on OOF, and the near-tie rule prefers the unweighted variant.) Evaluated once
+on the locked test set (evaluation #1, disclosed):
 
 > **CART C7 — test AP 0.6634 [0.5795, 0.7407]**
 > At its frozen threshold: TP 59 / FP 0 / FN 43 / TN 2898 (precision 1.000, recall 0.578).
