@@ -200,7 +200,6 @@ Two footnotes on the numbers above. (i) The CART C7 value is 0.5811 in
 that changes no ranking. (ii) The logistic-regression figure is the best of its four
 matrix cells (C3, 0.519); the raw-feature cell C1 is 0.480.
 
-
 ### 5.3 Final model: Random Forest (evaluation #2, disclosed)
 
 The final RF was refitted on all 7,000 training rows and evaluated once on the locked
@@ -229,7 +228,6 @@ calibrated, so the score it outputs is only meaningful through the frozen thresh
 would change our mind: a cost-weighted utility analysis at the plant's own false-alarm
 price, and a temporal feature that survives a proper sequence split.
 
-
 ### 5.4 Interpretation
 
 Permutation importance on the test set (5 repeats, AP scoring):
@@ -251,7 +249,6 @@ temperatures carry no signal beyond their difference — precisely what the EDA 
 The permutation pass reads the test set inside the same script run as evaluation #2
 (`run_rf_final.py`), which is why it is disclosed here rather than counted as a separate
 model evaluation: it ranks features, and it selects nothing.
-
 
 **Missed-failure profile.** The 16 misses have a median tool wear of ~213 min with
 near-normal torque and power — end-of-life tool-wear draws, invisible to any single
@@ -343,7 +340,6 @@ temperature slightly raises the score, because delta_t already carries that diff
 
 **Figure.** See `figures/extraction_ablation.png` for the same deltas as signed bars.
 
-
 ---
 
 ## 6. Engineering and Reproducibility
@@ -351,7 +347,7 @@ temperature slightly raises the score, because delta_t already carries that diff
 - **Repository layout:** `src/ai4i_pipeline.py` (library), `scripts/` (entry points),
   `configs/` (pre-registered hyperparameters, banned-column list, feature sets),
   `tests/` (leakage, audit, evaluation invariants), `reports/` (metrics JSON + tables),
-  `figures/`, `docs/` (methods plan, reproducibility ledger, AI usage log).
+  `figures/`, `docs/` (methods plan, reproducibility ledger).
 - **Reproduce (RF pipeline):**
   ```bash
   pip install -r requirements.txt
@@ -361,8 +357,6 @@ temperature slightly raises the score, because delta_t already carries that diff
   ```
 - **Fixed seeds (42 / 2026 / 3050) and fold-hash checks** make folds byte-identical
   across runs; every number in this report is script output, not hand transcription.
-- **AI usage log** (`docs/09`): tool, model, prompt summary, output use, and
-  verification status are recorded per session, per course policy.
 
 ---
 
