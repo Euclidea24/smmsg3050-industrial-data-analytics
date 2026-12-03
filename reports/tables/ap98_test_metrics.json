@@ -1,0 +1,172 @@
+{
+  "status": "OOF rows written by a local run; test numbers carried over from evaluation #2 (the local run reproduced #2 without being counted as a new evaluation)",
+  "policy": "dataset-only inputs; no documented failure threshold in any feature",
+  "winner": {
+    "config": "RF-COLPAIR",
+    "selection_basis": "highest pooled OOF AP among the three admissible candidates; margin over the runner-up is +0.0119 pooled (0.8746 against 0.8627)",
+    "admissible": true,
+    "capacity_check_not_a_candidate": "RF-COLPAIR-deep scores 0.8745 pooled (0.0001 below the winner) but changes max_features, a knob that was not pre-registered, so it is reported in ap98_capacity_check.csv and excluded from selection"
+  },
+  "inputs": {
+    "raw_sensors": [
+      "Air temperature [K]",
+      "Process temperature [K]",
+      "Rotational speed [rpm]",
+      "Torque [Nm]",
+      "Tool wear [min]"
+    ],
+    "derived_from_columns_only": [
+      "delta_t = Process - Air",
+      "power = Torque * 2*pi*rpm/60"
+    ],
+    "categorical": [
+      "Type"
+    ],
+    "banned": [
+      "TWF",
+      "HDF",
+      "PWF",
+      "OSF",
+      "RNF",
+      "Machine failure"
+    ]
+  },
+  "removed_vs_previous_round": [
+    "hdf_speed_margin",
+    "hdf_dt_margin",
+    "pwf_low_margin",
+    "pwf_high_margin",
+    "osf_wear_torque",
+    "osf_ratio"
+  ],
+  "protocol": {
+    "split": "stratified 70/30, random_state=42",
+    "train": {
+      "rows": 7000,
+      "positives": 237
+    },
+    "test": {
+      "rows": 3000,
+      "positives": 102
+    },
+    "oof": "5 folds x 3 seeds (42 / 2026 / 3050) on TRAIN only",
+    "test_reads_per_run": 1,
+    "threshold_source": "F1 maximum of pooled OOF predictions, frozen before the test read",
+    "environment": "scikit-learn 1.9.1, numpy 2.3.5, pandas 3.0.1"
+  },
+  "test_ledger": {
+    "evaluations": 3,
+    "rows": [
+      {
+        "n": 1,
+        "model": "CART C7",
+        "test_ap": 0.6634,
+        "source": "reports/tables/ai4i_test_metrics.json"
+      },
+      {
+        "n": 2,
+        "model": "RF (RF-COLPAIR specification)",
+        "test_ap": 0.9015,
+        "source": "reports/tables/rf_test_metrics.json"
+      },
+      {
+        "n": 3,
+        "model": "RF-MARGIN",
+        "test_ap": 0.9158,
+        "source": "reports/tables/ap97_test_metrics.json"
+      }
+    ],
+    "reproduction": {
+      "of_evaluation": 2,
+      "specification": "RF-COLPAIR under the dataset-only policy (this PR)",
+      "test_ap": 0.9015,
+      "counted_as_new_evaluation": false,
+      "why": "the same specification, split and threshold as #2, re-executed because the OOF screening had to be re-run anyway; it selects nothing"
+    },
+    "other_reads_not_counted": [
+      "permutation importance, inside the evaluation #2 script run (ranks features, selects nothing)"
+    ],
+    "rf_margin_carried_over": true,
+    "rf_margin_source_evaluation": 3,
+    "interim_numpy_scoring_disclosed": "an interim numpy re-implementation scored three configurations on the test set (RF-RAW 0.7340, RF-COLPAIR 0.8437, RF-MARGIN 0.8620). Those reads informed no decision, the numbers are superseded and no longer stored, and they are disclosed here rather than counted as evaluations."
+  },
+  "screening": [
+    {
+      "config": "RF-COLPAIR",
+      "n_features": 8,
+      "oof_ap_mean": 0.8706,
+      "oof_ap_std": 0.0384,
+      "oof_ap_pooled": 0.8746,
+      "admissible": true,
+      "winner": true,
+      "test_ap": 0.9015,
+      "test_ap_ci95": [
+        0.8481,
+        0.9466
+      ],
+      "test_roc_auc": 0.9754,
+      "test_source": "evaluation #2, reproduced by the run in this PR (not a new evaluation)"
+    },
+    {
+      "config": "RF-COLPAIR-balanced",
+      "n_features": 8,
+      "oof_ap_mean": 0.8557,
+      "oof_ap_std": 0.0391,
+      "oof_ap_pooled": 0.8627,
+      "admissible": true,
+      "test_ap": null
+    },
+    {
+      "config": "RF-RAW",
+      "n_features": 6,
+      "oof_ap_mean": 0.7726,
+      "oof_ap_std": 0.0308,
+      "oof_ap_pooled": 0.7773,
+      "admissible": true,
+      "test_ap": null
+    }
+  ],
+  "capacity_check": [
+    {
+      "config": "RF-COLPAIR-deep",
+      "n_features": 8,
+      "oof_ap_mean": 0.8686,
+      "oof_ap_std": 0.0413,
+      "oof_ap_pooled": 0.8745,
+      "admissible": true,
+      "candidate": false,
+      "note": "max_features=0.5; 0.0001 below the winner on pooled OOF; reported, not selected"
+    }
+  ],
+  "comparison_row": {
+    "config": "RF-MARGIN",
+    "n_features": 13,
+    "oof_ap_mean": 0.8971,
+    "oof_ap_pooled": 0.9004,
+    "admissible": false,
+    "test_ap": 0.9158,
+    "test_ap_ci95": [
+      0.8625,
+      0.9575
+    ],
+    "test_source": "evaluation #3 (reports/tables/ap97_test_metrics.json), CARRIED OVER — not re-run in this round",
+    "note": "off-policy comparison only: its inputs embed the label-generating thresholds; not a configuration of run_ai4i_dataset_only.py"
+  },
+  "operating_point": {
+    "threshold_f1max_from_oof": 0.3789,
+    "test_confusion": {
+      "tp": 86,
+      "fp": 9,
+      "fn": 16,
+      "tn": 2889
+    },
+    "precision": 0.9053,
+    "recall": 0.8431
+  },
+  "increments_of_the_six_threshold_features": {
+    "oof_mean": 0.0265,
+    "oof_pooled": 0.0258,
+    "test": 0.0143,
+    "interpretation": "test CIs overlap ([0.8481, 0.9466] against [0.8625, 0.9575]) and no formal paired test was run on the test set; the fold-SD comparison is descriptive only. A separate numpy ablation (PR #11 section 5.6) found the paired OOF increment detectable (95% CI +0.015 to +0.038), so the correct statement is 'real, small, not visible on the test set at this sample size, and inadmissible by policy' rather than 'no effect'."
+  }
+}
