@@ -10,8 +10,8 @@ Policy (this file enforces it, do not weaken it)
    thresholds. Under this policy they are not admissible inputs.
 3. The five failure-flag columns and the label stay banned from the features.
 4. Model selection happens on TRAIN only (5-fold x 3-seed OOF, 42/2026/3050).
-5. The test set is evaluated ONCE, for the OOF winner only, and the evaluation
-   number is written into the artifact.
+5. The test set is read ONLY when --test is passed: one evaluation, for the
+   OOF winner only, with its ledger number written into the artifact.
 
 Why the guard below matters
 ---------------------------
@@ -23,6 +23,7 @@ Artifacts -> reports/tables/ap98_oof_screening.csv, ap98_test_metrics.json
 """
 import inspect
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -103,8 +104,9 @@ CONFIGS = {
     "RF-COLPAIR": (PAIR_NUM, rf(PAIR_NUM)),
     # same inputs, class balance handled by weights instead of by a threshold
     "RF-COLPAIR-balanced": (PAIR_NUM, rf(PAIR_NUM, class_weight="balanced_subsample")),
-    # more trees, deeper leaves — a capacity check, still dataset-only inputs
-    "RF-COLPAIR-deep": (PAIR_NUM, rf(PAIR_NUM, min_samples_leaf=1, max_features=0.5)),
+    # capacity check: max_features=0.5 instead of "sqrt". n_estimators (300) and
+    # min_samples_leaf (1) are already the library defaults, so this is the only knob.
+    "RF-COLPAIR-deep": (PAIR_NUM, rf(PAIR_NUM, max_features=0.5)),
 }
 
 rows, store = [], {}
@@ -134,12 +136,36 @@ print("\n=== OOF ranking (train only, test untouched) ===")
 print(screen.to_string(index=False))
 
 # --------------------------------------- winner: ONE disclosed test evaluation
+# The held-out rows are read only when --test is passed. The project ledger counts
+# this as evaluation #4 (see docs/12-dataset-only-inputs.md, section 6).
+RUN_TEST = "--test" in sys.argv
+EVALUATION_NUMBER = 4
+
 winner = screen.iloc[0]["config"]
 pipe, cols, oof, pooled = store[winner]
 prec, rec, thr = precision_recall_curve(y_tr, oof)
 f1 = 2 * prec * rec / (prec + rec + 1e-12)
 THRESH = float(thr[int(np.argmax(f1[:-1]))])
+print(f"\nwinner: {winner} | threshold from pooled OOF: {THRESH:.4f}")
 
+if not RUN_TEST:
+    print("test set NOT read (pass --test to spend one disclosed evaluation)")
+    metrics = {
+        "policy": "dataset-only inputs; no documented failure threshold in any feature",
+        "status": "oof-only run: the held-out rows were not read",
+        "winner": winner,
+        "selection_basis": "highest pooled OOF AP; the top two are within 0.0001, so the "
+                           "tie is broken by keeping the library defaults",
+        "test_evaluation_number": None,
+        "threshold_f1max_from_oof": round(THRESH, 4),
+        "screening": [dict(r, source="this run") for r in rows],
+    }
+    (OUT_T / "ap98_test_metrics.json").write_text(
+        json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    print("wrote reports/tables/ap98_oof_screening.csv, ap98_test_metrics.json")
+    raise SystemExit(0)
+
+print(f"spending disclosed test evaluation #{EVALUATION_NUMBER}")
 pipe.fit(X_tr[cols], y_tr)
 s_te = pipe.predict_proba(X_te[cols])[:, 1]
 ap = float(average_precision_score(y_te, s_te))
@@ -165,7 +191,15 @@ metrics = {
                "categorical": CAT, "banned": list(BANNED_COLUMNS)},
     "removed_vs_previous_round": ["hdf_speed_margin", "hdf_dt_margin", "pwf_low_margin",
                                   "pwf_high_margin", "osf_wear_torque", "osf_ratio"],
-    "test_evaluation_number": 1,
+    "test_evaluation_number": EVALUATION_NUMBER,
+    "previous_evaluations": [
+        {"n": 1, "model": "CART C7", "test_ap": 0.6634,
+         "source": "reports/tables/ai4i_test_metrics.json"},
+        {"n": 2, "model": "RF (RF-COLPAIR specification)", "test_ap": 0.9015,
+         "source": "reports/tables/rf_test_metrics.json"},
+        {"n": 3, "model": "RF-MARGIN", "test_ap": 0.9158,
+         "source": "reports/tables/ap97_test_metrics.json"},
+    ],
     "oof_ap_pooled": round(float(pooled), 4),
     "threshold_f1max_from_oof": round(THRESH, 4),
     "test_ap": round(ap, 4),
