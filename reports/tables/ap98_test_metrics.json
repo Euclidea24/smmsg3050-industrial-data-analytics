@@ -1,5 +1,5 @@
 {
-  "status": "OOF rows written by a local run; test numbers carried over from evaluation #2",
+  "status": "OOF rows written by a local run; test numbers carried over from evaluation #2 (the local run reproduced #2 without being counted as a new evaluation)",
   "policy": "dataset-only inputs; no documented failure threshold in any feature",
   "winner": {
     "config": "RF-COLPAIR",
@@ -55,8 +55,8 @@
     "environment": "scikit-learn 1.9.1, numpy 2.3.5, pandas 3.0.1"
   },
   "test_ledger": {
-    "this_run_is_evaluation": 4,
-    "previous_evaluations": [
+    "evaluations": 3,
+    "rows": [
       {
         "n": 1,
         "model": "CART C7",
@@ -76,9 +76,18 @@
         "source": "reports/tables/ap97_test_metrics.json"
       }
     ],
+    "reproduction": {
+      "of_evaluation": 2,
+      "specification": "RF-COLPAIR under the dataset-only policy (this PR)",
+      "test_ap": 0.9015,
+      "counted_as_new_evaluation": false,
+      "why": "the same specification, split and threshold as #2, re-executed because the OOF screening had to be re-run anyway; it selects nothing"
+    },
+    "other_reads_not_counted": [
+      "permutation importance, inside the evaluation #2 script run (ranks features, selects nothing)"
+    ],
     "rf_margin_carried_over": true,
     "rf_margin_source_evaluation": 3,
-    "permutation_pass": "runs inside the evaluation #2 script; ranks features, selects nothing",
     "interim_numpy_scoring_disclosed": "an interim numpy re-implementation scored three configurations on the test set (RF-RAW 0.7340, RF-COLPAIR 0.8437, RF-MARGIN 0.8620). Those reads informed no decision, the numbers are superseded and no longer stored, and they are disclosed here rather than counted as evaluations."
   },
   "screening": [
@@ -96,7 +105,7 @@
         0.9466
       ],
       "test_roc_auc": 0.9754,
-      "test_source": "evaluation #2, reproduced as #4"
+      "test_source": "evaluation #2, reproduced by the run in this PR (not a new evaluation)"
     },
     {
       "config": "RF-COLPAIR-balanced",

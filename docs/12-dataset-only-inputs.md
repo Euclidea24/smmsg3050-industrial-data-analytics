@@ -79,9 +79,12 @@ worse than reporting it — but the winner is chosen among the three candidates 
 
 ## 4. Results
 
-Protocol: 5-fold x 3-seed OOF on the 7,000 training rows. The test set is read **once per script run**,
-and each read carries a sequence number; this round is **evaluation #4** in the project ledger (§6).
-The threshold is the F1 maximum of the pooled OOF, frozen before any read.
+Protocol: 5-fold x 3-seed OOF on the 7,000 training rows. **Three model evaluations** have been run on the test set
+(#1 CART, #2 Random Forest, #3 the inadmissible margin model; §6). The
+run behind this table re-executed the **evaluation #2 specification** under the dataset-only policy and
+reproduced its number; that read is recorded as a **reproduction, not a fourth evaluation**, because it
+evaluates the same specification and selects nothing. The threshold is the F1 maximum of the pooled
+OOF, frozen before any read.
 
 | Config | Cols | OOF AP mean | SD | OOF AP pooled | Test AP | 95% CI |
 |---|---:|---|---:|---:|---|---|
@@ -130,18 +133,22 @@ reason matters:
 
 ## 6. Test-set use ledger
 
-A *use* is one read of the 3,000 held-out rows. Full ledger:
+The project counts **three model evaluations** on the 3,000 held-out rows:
 
 | # | Model | Artifact | AP |
 |---:|---|---|---:|
 | 1 | CART C7 | `reports/tables/ai4i_test_metrics.json` | 0.6634 |
 | 2 | RF (`RF-COLPAIR` specification) | `reports/tables/rf_test_metrics.json` | 0.9015 |
 | 3 | `RF-MARGIN` | `reports/tables/ap97_test_metrics.json` | 0.9158 |
-| **4** | **`RF-COLPAIR`, re-run under the dataset-only policy** | **this PR** | **0.9015** (reproduces #2) |
-| — | permutation importance | inside the #2 script run | ranks features, selects nothing |
 
-Run 4 exists because the OOF screening had to be re-run under the new policy anyway; its purpose was to
-confirm that the admissible specification reproduces #2, and it does, to four decimals.
+Two further reads of the same rows happened and are disclosed here, neither of which is counted as an
+evaluation:
+
+- **A reproduction of #2** (this PR). The OOF screening had to be re-run under the dataset-only policy
+  anyway, so the same script also re-executed the #2 specification; it returned **0.9015**, identical to
+  four decimals. It is a reproduction because the specification, the split and the threshold are the
+  ones #2 already used, and it selected nothing.
+- **A permutation-importance pass**, inside the #2 script run: it ranks features and selects nothing.
 
 **Disclosure of the interim numpy reads.** While scikit-learn was unavailable on the authoring machine,
 a numpy re-implementation scored three configurations on the test set (`RF-RAW` 0.7340, `RF-COLPAIR`
@@ -150,7 +157,8 @@ the result before the canonical run was available — and the numbers are supers
 stored. They are disclosed here rather than counted as evaluations, so that a later reader does not
 have to reconstruct this from git history.
 
-When this branch merges, row 4 and the numpy disclosure belong in `docs/08-reproducibility.md`; that
+When this branch merges, the reproduction note and the numpy disclosure belong in
+`docs/08-reproducibility.md`; that
 file is maintained on PR #11's branch and is still an empty draft on this one.
 
 ## 7. What is actually new here
@@ -181,7 +189,7 @@ numpy 2.3.5, pandas 3.0.1), and both CSVs are committed:
 |---|---|
 | all four OOF rows (mean, SD, pooled) | reproduced locally: `run_ai4i_dataset_only.py --capacity`, scikit-learn 1.9.1 |
 | threshold 0.3789 | F1 maximum of the pooled OOF of the winner, from the same run |
-| `RF-COLPAIR` test AP, CI, ROC-AUC, confusion | scikit-learn execution (evaluation #2, reproduced as #4) |
+| `RF-COLPAIR` test AP, CI, ROC-AUC, confusion | scikit-learn execution (evaluation #2, reproduced by the run in this PR) |
 | `RF-MARGIN` OOF and test | `ap97_test_metrics.json` (evaluation #3), carried over |
 | `increments` | arithmetic on the rows above |
 
@@ -204,7 +212,7 @@ numbers from evaluation #2, because the OOF-only runs above did not re-read the 
 | Audit finding | Resolution |
 |---|---|
 | "evaluated once" contradicted by the `RF-MARGIN` test row | §4 says "once per run", gives the sequence number, and labels that row as carried over |
-| JSON said project 3 while this round is the 4th read | §6 ledger; JSON `test_evaluation_number: 4` with `previous_evaluations` |
+| the JSON said "project 3" while the script had also read the rows | §6 now states the count explicitly: three evaluations, plus a disclosed reproduction of #2; the JSON carries the same three rows and a separate `reproduction` block |
 | the interim numpy round scored the test set undisclosed | §6 paragraph "Disclosure of the interim numpy reads" |
 | the JSON could not have come from the current script | all four OOF rows are now reproduced by an actual local run and committed as CSVs; §9 lists provenance per field |
 | `ap98_oof_screening.csv` missing | committed, together with `ap98_capacity_check.csv` (§8) |
