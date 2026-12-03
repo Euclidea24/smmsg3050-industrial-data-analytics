@@ -1,0 +1,177 @@
+{
+  "status": "provisional",
+  "provenance": {
+    "implementation": "self-written numpy CART/forest (scikit-learn unavailable on the authoring machine)",
+    "absolute_level_offset_vs_sklearn": "about +0.06 at the raw rung (0.8121 here vs 0.8746 in report section 5.2); read deltas, not levels",
+    "canonical_rerun": "python scripts/run_feature_ablation.py (scikit-learn); it rewrites this file with status=canonical",
+    "n_trees": 30,
+    "seeds": [
+      42,
+      2026,
+      3050
+    ],
+    "oof": "5 folds x 3 seeds on the 7,000 training rows; test set not used",
+    "deltas": "paired vs the E0 raw rung, identical folds and seeds",
+    "ci": "paired bootstrap, 3000 resamples, P(delta>0)"
+  },
+  "rungs": [
+    {
+      "rung": "E0 raw",
+      "extraction": "five sensor columns + one-hot type; no extraction",
+      "n_cols": 6,
+      "oof_ap_mean": 0.7992,
+      "oof_ap_sd": 0.0612,
+      "pooled": 0.8121,
+      "delta_vs_raw": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "p_pos": null
+    },
+    {
+      "rung": "E1 +delta_t",
+      "extraction": "difference of two columns",
+      "n_cols": 7,
+      "oof_ap_mean": 0.8543,
+      "oof_ap_sd": 0.0479,
+      "pooled": 0.8615,
+      "delta_vs_raw": 0.0494,
+      "ci95": [
+        0.0418,
+        0.0695
+      ],
+      "p_pos": 1.0
+    },
+    {
+      "rung": "E2 +power",
+      "extraction": "product of two columns, unit converted",
+      "n_cols": 7,
+      "oof_ap_mean": 0.842,
+      "oof_ap_sd": 0.0492,
+      "pooled": 0.8498,
+      "delta_vs_raw": 0.0378,
+      "ci95": [
+        0.031,
+        0.055
+      ],
+      "p_pos": 1.0
+    },
+    {
+      "rung": "E3 +wear_torque",
+      "extraction": "product of two columns",
+      "n_cols": 7,
+      "oof_ap_mean": 0.8347,
+      "oof_ap_sd": 0.0458,
+      "pooled": 0.8435,
+      "delta_vs_raw": 0.0315,
+      "ci95": [
+        0.0224,
+        0.0484
+      ],
+      "p_pos": 1.0
+    },
+    {
+      "rung": "E4 +torque/rpm",
+      "extraction": "ratio of two columns",
+      "n_cols": 7,
+      "oof_ap_mean": 0.7912,
+      "oof_ap_sd": 0.0594,
+      "pooled": 0.8015,
+      "delta_vs_raw": -0.0105,
+      "ci95": [
+        -0.0166,
+        0.0005
+      ],
+      "p_pos": 0.033
+    },
+    {
+      "rung": "E5 +log_wear",
+      "extraction": "monotone transform of one column",
+      "n_cols": 7,
+      "oof_ap_mean": 0.7983,
+      "oof_ap_sd": 0.0616,
+      "pooled": 0.807,
+      "delta_vs_raw": -0.0051,
+      "ci95": [
+        -0.0091,
+        0.0076
+      ],
+      "p_pos": 0.404
+    },
+    {
+      "rung": "E6 +dT+power",
+      "extraction": "the model we report (RF-COLPAIR)",
+      "n_cols": 8,
+      "oof_ap_mean": 0.8823,
+      "oof_ap_sd": 0.0444,
+      "pooled": 0.887,
+      "delta_vs_raw": 0.075,
+      "ci95": [
+        0.0687,
+        0.0979
+      ],
+      "p_pos": 1.0
+    },
+    {
+      "rung": "E7 all five",
+      "extraction": "every extraction form together",
+      "n_cols": 11,
+      "oof_ap_mean": 0.8983,
+      "oof_ap_sd": 0.04,
+      "pooled": 0.9022,
+      "delta_vs_raw": 0.0901,
+      "ci95": [
+        0.0813,
+        0.1167
+      ],
+      "p_pos": 1.0
+    }
+  ],
+  "drop_one": {
+    "base_pooled_oof_ap": 0.8876,
+    "rows": [
+      {
+        "removed": "T",
+        "pooled": 0.8934,
+        "cost": -0.0058
+      },
+      {
+        "removed": "P",
+        "pooled": 0.8929,
+        "cost": -0.0053
+      },
+      {
+        "removed": "RPM",
+        "pooled": 0.8193,
+        "cost": 0.0683
+      },
+      {
+        "removed": "TOR",
+        "pooled": 0.8887,
+        "cost": -0.0011
+      },
+      {
+        "removed": "WEAR",
+        "pooled": 0.7456,
+        "cost": 0.142
+      },
+      {
+        "removed": "TYPE",
+        "pooled": 0.8899,
+        "cost": -0.0023
+      },
+      {
+        "removed": "dT",
+        "pooled": 0.8512,
+        "cost": 0.0364
+      },
+      {
+        "removed": "power",
+        "pooled": 0.8584,
+        "cost": 0.0292
+      }
+    ],
+    "note": "different forest seed offset than the ladder above; the base is quoted so the costs are read against it"
+  }
+}

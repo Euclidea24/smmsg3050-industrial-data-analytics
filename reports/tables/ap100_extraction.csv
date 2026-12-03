@@ -1,0 +1,9 @@
+rung,extraction,kind,n_cols,oof_ap_mean,oof_ap_sd,oof_ap_pooled,delta_vs_raw,ci95_low,ci95_high,p_delta_positive
+E0 raw,five sensor columns + one-hot type; no extraction,none,6,0.7992,0.0612,0.8121,0.0,0.0,0.0,
+E1 +delta_t,difference of two columns,difference,7,0.8543,0.0479,0.8615,0.0494,0.0418,0.0695,1.0
+E2 +power,"product of two columns, unit converted",product,7,0.842,0.0492,0.8498,0.0378,0.031,0.055,1.0
+E3 +wear_torque,product of two columns,product,7,0.8347,0.0458,0.8435,0.0315,0.0224,0.0484,1.0
+E4 +torque/rpm,ratio of two columns,ratio,7,0.7912,0.0594,0.8015,-0.0105,-0.0166,0.0005,0.033
+E5 +log_wear,monotone transform of one column,transform,7,0.7983,0.0616,0.807,-0.0051,-0.0091,0.0076,0.404
+E6 +dT+power,the model we report (RF-COLPAIR),reported model,8,0.8823,0.0444,0.887,0.075,0.0687,0.0979,1.0
+E7 all five,every extraction form together,all five,11,0.8983,0.04,0.9022,0.0901,0.0813,0.1167,1.0

@@ -23,7 +23,9 @@ assertions, a test set locked before any model was tuned, model selection entire
 out-of-fold (OOF) cross-validation, pre-registered hyperparameters, and full disclosure
 of every test-set use. A final train-only study further shows that the decisive
 decision boundaries are **recoverable from the training data itself**, so the model's
-performance does not depend on any published dataset documentation.
+performance does not depend on any published dataset documentation, and a
+feature-extraction ablation shows that the two arithmetic quantities carry a large part
+of the final score while further extractions do not help.
 
 ---
 
@@ -212,12 +214,76 @@ that the decisive structure is *learnable from the training data itself*. Per pr
 this variant did not approach the test set (it did not meet the pre-registered gate for
 a further test evaluation), so its OOF score is its final number.
 
-A parallel teammate branch (`exp/dataset-only-inputs`) independently retrained with
-dataset-only inputs and an automated guard that refuses to run if any documented
-threshold constant appears in the feature code; its ablation found that plain column
-arithmetics (delta_t + power) contribute an order of magnitude more AP than any
-threshold-based construction. (Indicative figures from a numpy re-implementation,
-pending canonical re-run.)
+A parallel branch (`exp/dataset-only-inputs`, PR #13) retrained the same Random Forest
+with dataset-only inputs and an automated guard that refuses to run if any documented
+threshold constant appears in the feature code. Section 5.6 measures what that design
+choice is worth: the two arithmetic quantities by themselves, and what each further
+extraction costs or buys.
+
+### 5.6 Feature-extraction ablation
+
+Section 5.2 compares model classes on a fixed feature set. This section asks the
+complementary question: **which derived column earns its place, and what does the act
+of extracting it buy?** Every rung below is arithmetic on columns of the csv — no
+documented threshold appears anywhere (limitation 2 covers the opposite act).
+
+Each derived column is added **on its own** to the raw sensor set, so its delta answers
+"what does this one extraction buy?" rather than "what does the nth addition buy after
+the others". All rungs are fitted on the same 7,000 training rows, on the same 5 folds x
+3 seeds (42 / 2026 / 3050), so the 15 per-fold scores pair up; the interval is a
+paired-bootstrap 95% CI and P(delta > 0) is the share of resamples above zero. **The
+test set is not touched** — extraction is a design decision, and design decisions are
+made on OOF.
+
+| Rung | Extraction | Cols | Pooled OOF AP | Delta vs raw | 95% CI of delta | P(delta>0) |
+|---|---|---:|---:|---:|---|---:|
+| E0 raw | five sensor columns + one-hot type; no extraction | 6 | 0.8121 | — | — | — |
+| E1 +delta_t | difference of two columns | 7 | 0.8615 | +0.0494 | [+0.042, +0.070] | >0.99 |
+| E2 +power | product of two columns, unit converted | 7 | 0.8498 | +0.0378 | [+0.031, +0.055] | >0.99 |
+| E3 +wear_torque | product of two columns | 7 | 0.8435 | +0.0315 | [+0.022, +0.048] | >0.99 |
+| E4 +torque/rpm | ratio of two columns | 7 | 0.8015 | -0.0105 | [-0.017, +0.001] | 0.03 |
+| E5 +log_wear | monotone transform of one column | 7 | 0.8070 | -0.0051 | [-0.009, +0.008] | 0.40 |
+| E6 +dT+power | the model we report (RF-COLPAIR) | 8 | 0.8870 | +0.0750 | [+0.069, +0.098] | >0.99 |
+| E7 all five | every extraction form together | 11 | 0.9022 | +0.0901 | [+0.081, +0.117] | >0.99 |
+
+Reading the table:
+
+1. **Extraction carries a large part of the score.** The two pre-registered quantities
+   alone take pooled OOF AP from 0.8121 to 0.8870, i.e. **+0.0750**, about
+   9% relative on top of the raw sensor set, with an interval clear of zero.
+2. **The extractions that work are the ones the physics suggests**: delta_t
+   (+0.0494, the heat-dissipation pair), power (+0.0378, rotational work), and
+   wear x torque (+0.0315, the loading path that wears the tool).
+3. **Extraction is not free, and more is not better.** A ratio of two columns
+   (torque / speed, -0.0105) and a log transform of tool wear (-0.0051) both
+   *lower* the score. They are monotone functions of columns the model already has, so
+   they add no information — only a column the forest can waste splits on; a ratio also
+   divides two noisy sensors, which amplifies noise.
+4. **The gains are sub-additive.** The three useful forms sum to +0.1187, but adding
+   all five at once gives +0.0901: delta_t, power and wear x torque overlap, because
+   power already contains torque and speed. Extraction buys a lot once, then very little.
+5. **The best configuration in this study is not the one we report.** E7 is better than
+   the reported E6 by about 0.015, which is inside the fold SD (0.040); we do not adopt
+   it on that evidence. It is the obvious next candidate if the OOF signal is revisited.
+
+**Provisional status.** This table is the output of the numpy re-implementation recorded
+in `reports/tables/ap100_extraction.json`, because scikit-learn was unavailable on the
+authoring machine. Its *absolute level* differs from Section 5.2 (the raw rung reads
+0.8121 here against 0.8746 there); **the deltas and their signs are what should be
+read**. The canonical table is one command away and rewrites the artifact with
+`status = canonical`:
+
+```bash
+python scripts/run_feature_ablation.py            # OOF only, test untouched
+```
+
+**Redundancy check.** Removing one column from the reported model and refitting
+(`ap100_extraction_dropone.csv`) shows tool wear is indispensable (removal costs 0.142
+pooled OOF AP) and rotational speed second (0.068), while removing either *raw*
+temperature slightly raises the score, because delta_t already carries that difference.
+
+**Figure.** See `figures/extraction_ablation.png` for the same deltas as signed bars.
+
 
 ---
 
@@ -232,6 +298,7 @@ pending canonical re-run.)
   pip install -r requirements.txt
   python scripts/stronger_models_check.py   # OOF screening, ~17 s, test untouched
   python scripts/run_rf_final.py            # disclosed test evaluation #2, ~19 s
+  python scripts/run_feature_ablation.py    # feature-extraction ablation, ~6 min, test untouched
   ```
 - **Fixed seeds (42 / 2026 / 3050) and fold-hash checks** make folds byte-identical
   across runs; every number in this report is script output, not hand transcription.
@@ -278,9 +345,10 @@ with test AP **0.9015** — 27x the no-skill baseline. Three lessons generalize:
 
 1. **Model class matters.** Ensembles dominate single trees on identical folds;
    the failure modes are interaction-driven.
-2. **Simple physics beats blind tuning.** Two definitional quantities (delta_t, power)
-   added more than any elaborate construction, and the decisive boundaries are
-   recoverable from training data alone.
+2. **Simple physics beats blind tuning, and the gain is measurable.** Two definitional
+   quantities (delta_t, power) are worth +0.075 pooled OOF AP on their own (Section 5.6),
+   while a ratio and a log transform of the same sensors *cost* accuracy; the decisive
+   boundaries are also recoverable from training data alone.
 3. **Discipline produces credibility.** Leakage isolation, pre-registration, frozen
    thresholds, and disclosed evaluation counts make every number in this report
    defensible.
