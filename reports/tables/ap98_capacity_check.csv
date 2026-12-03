@@ -1,0 +1,2 @@
+config,n_features,oof_ap_mean,oof_ap_std,oof_ap_pooled
+RF-COLPAIR-deep,8,0.8686,0.0413,0.8745

@@ -1,0 +1,4 @@
+config,n_features,oof_ap_mean,oof_ap_std,oof_ap_pooled
+RF-COLPAIR,8,0.8706,0.0384,0.8746
+RF-COLPAIR-balanced,8,0.8557,0.0391,0.8627
+RF-RAW,6,0.7726,0.0308,0.7773

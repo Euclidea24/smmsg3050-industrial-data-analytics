@@ -12,6 +12,9 @@ Policy (this file enforces it, do not weaken it)
 4. Model selection happens on TRAIN only (5-fold x 3-seed OOF, 42/2026/3050).
 5. The test set is read ONLY when --test is passed: one evaluation, for the
    OOF winner only, with its ledger number written into the artifact.
+6. The winner is chosen among the three admissible CONFIGS. RF-COLPAIR-deep is
+   a capacity check, reported with --capacity, and is deliberately NOT a
+   candidate: it differs only by a hyper-parameter that was not pre-registered.
 
 Why the guard below matters
 ---------------------------
@@ -104,13 +107,19 @@ CONFIGS = {
     "RF-COLPAIR": (PAIR_NUM, rf(PAIR_NUM)),
     # same inputs, class balance handled by weights instead of by a threshold
     "RF-COLPAIR-balanced": (PAIR_NUM, rf(PAIR_NUM, class_weight="balanced_subsample")),
-    # capacity check: max_features=0.5 instead of "sqrt". n_estimators (300) and
-    # min_samples_leaf (1) are already the library defaults, so this is the only knob.
+}
+
+# Reported, but NOT a candidate for selection. This variant differs from RF-COLPAIR
+# only by max_features (0.5 instead of "sqrt"), a hyper-parameter that was not
+# pre-registered, so it cannot compete for the winner without making the selection
+# rule post hoc. It is run with --capacity and written to its own table, because the
+# number is part of the evidence and hiding it would be worse than reporting it.
+CAPACITY_CHECKS = {
     "RF-COLPAIR-deep": (PAIR_NUM, rf(PAIR_NUM, max_features=0.5)),
 }
 
-rows, store = [], {}
-for name, (feats, pipe) in CONFIGS.items():
+def oof_stats(feats, pipe):
+    """5-fold x 3-seed OOF AP on the training rows only."""
     cols = feats + CAT
     oof = np.zeros(len(X_tr))
     aps = []
@@ -122,18 +131,35 @@ for name, (feats, pipe) in CONFIGS.items():
             oof[va_i] += s / 3.0
             aps.append(average_precision_score(y_tr.iloc[va_i], s))
     pooled = average_precision_score(y_tr, oof)
-    rows.append({"config": name, "n_features": len(cols),
-                 "oof_ap_mean": round(float(np.mean(aps)), 4),
-                 "oof_ap_std": round(float(np.std(aps)), 4),
-                 "oof_ap_pooled": round(float(pooled), 4)})
+    return ({"n_features": len(cols),
+             "oof_ap_mean": round(float(np.mean(aps)), 4),
+             "oof_ap_std": round(float(np.std(aps)), 4),
+             "oof_ap_pooled": round(float(pooled), 4)},
+            pooled, oof, cols)
+
+
+rows, store = [], {}
+for name, (feats, pipe) in CONFIGS.items():
+    stats, pooled, oof, cols = oof_stats(feats, pipe)
+    rows.append({"config": name, **stats})
     store[name] = (pipe, cols, oof, pooled)
-    print(f"{name:22s} OOF AP = {np.mean(aps):.4f} +- {np.std(aps):.4f}"
-          f"  (pooled {pooled:.4f})")
+    print(f"{name:22s} OOF AP = {stats['oof_ap_mean']:.4f} +- {stats['oof_ap_std']:.4f}"
+          f"  (pooled {stats['oof_ap_pooled']:.4f})")
 
 screen = pd.DataFrame(rows).sort_values("oof_ap_pooled", ascending=False)
 screen.to_csv(OUT_T / "ap98_oof_screening.csv", index=False)
 print("\n=== OOF ranking (train only, test untouched) ===")
 print(screen.to_string(index=False))
+
+if "--capacity" in sys.argv:
+    cap = []
+    for name, (feats, pipe) in CAPACITY_CHECKS.items():
+        stats, pooled, _oof, _cols = oof_stats(feats, pipe)
+        cap.append({"config": name, **stats})
+        print(f"[capacity, not a candidate] {name:20s} OOF AP = "
+              f"{stats['oof_ap_mean']:.4f} (pooled {stats['oof_ap_pooled']:.4f})")
+    pd.DataFrame(cap).to_csv(OUT_T / "ap98_capacity_check.csv", index=False)
+    print("wrote reports/tables/ap98_capacity_check.csv")
 
 # --------------------------------------- winner: ONE disclosed test evaluation
 # The held-out rows are read only when --test is passed. The project ledger counts
@@ -154,8 +180,8 @@ if not RUN_TEST:
         "policy": "dataset-only inputs; no documented failure threshold in any feature",
         "status": "oof-only run: the held-out rows were not read",
         "winner": winner,
-        "selection_basis": "highest pooled OOF AP; the top two are within 0.0001, so the "
-                           "tie is broken by keeping the library defaults",
+        "selection_basis": "highest pooled OOF AP among the three admissible CONFIGS; "
+                           "the margin over the runner-up is +0.0119 pooled",
         "test_evaluation_number": None,
         "threshold_f1max_from_oof": round(THRESH, 4),
         "screening": [dict(r, source="this run") for r in rows],

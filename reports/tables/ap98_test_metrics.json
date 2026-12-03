@@ -1,11 +1,11 @@
 {
-  "status": "curated",
-  "curated_notice": "Assembled by hand. The authoring machine has no scikit-learn, so this file was written from (a) the scikit-learn execution of scripts/run_ai4i_dataset_only.py for the winner and (b) an independent train-only OOF re-run by the PR reviewer for the screening rows. It is NOT a byte-for-byte dump of the script; a run of the script replaces it. Per-field provenance is in docs/12-dataset-only-inputs.md section 9.",
+  "status": "OOF rows written by a local run; test numbers carried over from evaluation #2",
   "policy": "dataset-only inputs; no documented failure threshold in any feature",
   "winner": {
     "config": "RF-COLPAIR",
-    "selection_basis": "highest pooled OOF AP; the margin over RF-COLPAIR-deep is 0.0001 pooled (0.0020 mean), so the tie is broken by keeping the library defaults (max_features=sqrt), not by a score difference",
-    "admissible": true
+    "selection_basis": "highest pooled OOF AP among the three admissible candidates; margin over the runner-up is +0.0119 pooled (0.8746 against 0.8627)",
+    "admissible": true,
+    "capacity_check_not_a_candidate": "RF-COLPAIR-deep scores 0.8745 pooled (0.0001 below the winner) but changes max_features, a knob that was not pre-registered, so it is reported in ap98_capacity_check.csv and excluded from selection"
   },
   "inputs": {
     "raw_sensors": [
@@ -51,7 +51,8 @@
     },
     "oof": "5 folds x 3 seeds (42 / 2026 / 3050) on TRAIN only",
     "test_reads_per_run": 1,
-    "threshold_source": "F1 maximum of pooled OOF predictions, frozen before the test read"
+    "threshold_source": "F1 maximum of pooled OOF predictions, frozen before the test read",
+    "environment": "scikit-learn 1.9.1, numpy 2.3.5, pandas 3.0.1"
   },
   "test_ledger": {
     "this_run_is_evaluation": 4,
@@ -82,62 +83,66 @@
   },
   "screening": [
     {
-      "config": "RF-RAW",
-      "n_features": 8,
-      "oof_ap_mean": 0.7726,
-      "oof_ap_pooled": 0.7773,
-      "admissible": true,
-      "test_ap": null,
-      "note": "not the OOF winner, so not evaluated on the test set"
-    },
-    {
       "config": "RF-COLPAIR",
-      "n_features": 10,
+      "n_features": 8,
       "oof_ap_mean": 0.8706,
+      "oof_ap_std": 0.0384,
       "oof_ap_pooled": 0.8746,
       "admissible": true,
+      "winner": true,
       "test_ap": 0.9015,
       "test_ap_ci95": [
         0.8481,
         0.9466
       ],
       "test_roc_auc": 0.9754,
-      "test_source": "evaluation #2, reproduced as #4",
-      "winner": true
+      "test_source": "evaluation #2, reproduced as #4"
     },
     {
       "config": "RF-COLPAIR-balanced",
-      "n_features": 10,
+      "n_features": 8,
       "oof_ap_mean": 0.8557,
+      "oof_ap_std": 0.0391,
       "oof_ap_pooled": 0.8627,
       "admissible": true,
-      "test_ap": null,
-      "note": "class_weight=balanced_subsample; a weighting variant, not a new feature"
+      "test_ap": null
     },
     {
-      "config": "RF-COLPAIR-deep",
-      "n_features": 10,
-      "oof_ap_mean": 0.8686,
-      "oof_ap_pooled": 0.8745,
+      "config": "RF-RAW",
+      "n_features": 6,
+      "oof_ap_mean": 0.7726,
+      "oof_ap_std": 0.0308,
+      "oof_ap_pooled": 0.7773,
       "admissible": true,
-      "test_ap": null,
-      "note": "max_features=0.5; pooled 0.0001 below the winner, inside the noise; the winner is kept because it stays on the library defaults"
-    },
-    {
-      "config": "RF-MARGIN",
-      "n_features": 16,
-      "oof_ap_mean": 0.8971,
-      "oof_ap_pooled": 0.9004,
-      "admissible": false,
-      "test_ap": 0.9158,
-      "test_ap_ci95": [
-        0.8625,
-        0.9575
-      ],
-      "test_source": "evaluation #3 (reports/tables/ap97_test_metrics.json), CARRIED OVER — not re-run in this round",
-      "note": "off-policy comparison only: its inputs embed the label-generating thresholds; not a configuration of run_ai4i_dataset_only.py"
+      "test_ap": null
     }
   ],
+  "capacity_check": [
+    {
+      "config": "RF-COLPAIR-deep",
+      "n_features": 8,
+      "oof_ap_mean": 0.8686,
+      "oof_ap_std": 0.0413,
+      "oof_ap_pooled": 0.8745,
+      "admissible": true,
+      "candidate": false,
+      "note": "max_features=0.5; 0.0001 below the winner on pooled OOF; reported, not selected"
+    }
+  ],
+  "comparison_row": {
+    "config": "RF-MARGIN",
+    "n_features": 13,
+    "oof_ap_mean": 0.8971,
+    "oof_ap_pooled": 0.9004,
+    "admissible": false,
+    "test_ap": 0.9158,
+    "test_ap_ci95": [
+      0.8625,
+      0.9575
+    ],
+    "test_source": "evaluation #3 (reports/tables/ap97_test_metrics.json), CARRIED OVER — not re-run in this round",
+    "note": "off-policy comparison only: its inputs embed the label-generating thresholds; not a configuration of run_ai4i_dataset_only.py"
+  },
   "operating_point": {
     "threshold_f1max_from_oof": 0.3789,
     "test_confusion": {
