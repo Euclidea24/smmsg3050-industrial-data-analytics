@@ -1,8 +1,7 @@
 # Machine Failure Prediction on AI4I 2020: Final Project Report
 
 **Course:** SMMG3050 Industrial Data Analytics, HKUST(GZ), Fall 2026
-**Team:** 徐卓航 · 钟俊斌 · 李之桓 · **GitHub:** Euclidea24 · HapLotes405-1000 · Lzh328-SMMG
-**Repository:** `Euclidea24/smmsg3050-industrial-data-analytics`
+**Team:** 徐卓航 · 钟俊斌 · 李之桓
 **Data:** UCI AI4I 2020 Predictive Maintenance Dataset (ID 601, CC BY 4.0)
 
 ---
@@ -270,7 +269,7 @@ that the decisive structure is *learnable from the training data itself*. Per pr
 this variant did not approach the test set (it did not meet the pre-registered gate for
 a further test evaluation), so its OOF score is its final number.
 
-A parallel branch (`exp/dataset-only-inputs`, PR #13) retrained the same Random Forest
+A parallel dataset-only variant retrained the same Random Forest
 with dataset-only inputs and an automated guard that refuses to run if any documented
 threshold constant appears in the feature code. Section 5.6 measures what that design
 choice is worth: the two arithmetic quantities by themselves, and what each further
@@ -344,7 +343,7 @@ temperature slightly raises the score, because delta_t already carries that diff
 
 ## 6. Engineering and Reproducibility
 
-- **Repository layout:** `src/ai4i_pipeline.py` (library), `scripts/` (entry points),
+- **Code organisation:** `src/ai4i_pipeline.py` (library), `scripts/` (entry points),
   `configs/` (pre-registered hyperparameters, banned-column list, feature sets),
   `tests/` (leakage, audit, evaluation invariants), `reports/` (metrics JSON + tables),
   `figures/`, `docs/` (methods plan, reproducibility ledger).
@@ -382,12 +381,14 @@ temperature slightly raises the score, because delta_t already carries that diff
 
 ## 8. Team Workflow
 
-Work proceeded through GitHub pull requests with reviewable histories: the main
-pipeline (PR #9), a revert-and-reapply cycle to preserve history transparently
-(PR #10, reapply commit), the Random Forest re-evaluation, a presentation-content
-baseline, and the dataset-only-inputs branch. Presentation duties were split into
-three blocks (problem & data / method & results / interpretation & limits) with
-rehearsed handoffs; a shared Q&A evidence page maps every claim to a file path. The deck has 14 slides and the slot is 11 minutes plus 4 minutes of Q&A for a three-student group; each speaker's block is timed separately, and every number that appears on a slide appears in this report.
+The work was organised in reviewable stages, each one kept until the next was verified: the
+main pipeline, a revert-and-reapply cycle that preserved the history transparently, the Random
+Forest re-evaluation, a presentation-content baseline, and a dataset-only variant.
+Presentation duties were split into three blocks (problem & data / method & results /
+interpretation & limits) with rehearsed handoffs; a shared Q&A evidence page maps every claim
+to a file path. The deck has 14 slides and the slot is 11 minutes plus 4 minutes of Q&A for a
+three-student group; each speaker's block is timed separately, and every number that appears
+on a slide appears in this report.
 
 ---
 
