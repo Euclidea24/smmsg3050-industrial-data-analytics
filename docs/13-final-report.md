@@ -1,7 +1,7 @@
 # Machine Failure Prediction on AI4I 2020: Final Project Report
 
 **Course:** SMMG3050 Industrial Data Analytics, HKUST(GZ), Fall 2026
-**Team (GitHub):** Euclidea24 · HapLotes405-1000 · Lzh328-SMMG
+**Team:** 徐卓航 · 钟俊斌 · 李之桓  **GitHub:** Euclidea24 · HapLotes405-1000 · Lzh328-SMMG
 **Repository:** `Euclidea24/smmsg3050-industrial-data-analytics`
 **Data:** UCI AI4I 2020 Predictive Maintenance Dataset (ID 601, CC BY 4.0)
 
