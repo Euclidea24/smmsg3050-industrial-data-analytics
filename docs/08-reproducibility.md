@@ -32,6 +32,7 @@
 | AP 冲关第 2 轮：失分诊断+集成尝试（纯 OOF） | `python scripts/run_ap97_round2.py`（需 lightgbm） | 约 121 秒 |
 | AP 冲关第 3 轮：规则决定性审计+时序特征+stacking（纯训练集） | `python scripts/run_ap97_round3.py`（需 lightgbm） | 约 197 秒 |
 | 特征提取消融：5 种派生列各自单独加入原始特征集（纯 OOF，不触测试集） | `python scripts/run_feature_ablation.py` | 约 6 分钟（13 配置 × 15 折）；产出 `reports/tables/ap100_extraction.csv` / `_dropone.csv` / `.json` |
+| 测试集披露计数核对：3 次模型评估 + 1 次置换重要性（同属 #2 的脚本，不选任何东西） | `python scripts/run_rf_final.py`（同一次运行） | 见 `reports/tables/rf_test_metrics.json` |
 
 ## Clean-machine test
 

@@ -98,6 +98,27 @@ confirms every single feature has |rho| <= 0.17 against the label. Two conclusio
 follow: the failure signal is real and rule-structured, and multivariate modeling is
 genuinely necessary.
 
+### 3.5 Data preprocessing
+
+Every step below happens before any model sees data, and none of them is fitted on the
+test set.
+
+| Step | Action | Rationale |
+|---|---|---|
+| Identifier columns | `UDI` and `Product ID` dropped | they identify rows, not machines; keeping them would let a model memorise |
+| Target and flags | `Machine failure` is the only target; the five flag columns are banned from the feature set by an automated test | the flags are after-the-fact answers (3.3), and the 27-row mismatch shows they are not even equal to the label |
+| Missing values | none found, none imputed | 0 missing cells; nothing is invented |
+| Duplicate rows | none found | 0 duplicates |
+| Categorical encoding | one-hot for `Type` (L/M/H) inside the scikit-learn pipeline, `handle_unknown="ignore"` | three unordered levels; an integer code would impose a false order |
+| Scaling | none | trees split on order, not distance, so scaling changes nothing for CART/RF and only adds a train/serve mismatch risk |
+| Outliers | kept | in this dataset the extreme rows *are* the failures; trimming them would delete the target class |
+| Derived columns | `delta_t` and `power`, pre-registered before any test use (4, item 3) | physically definitional, no external constant |
+| Class imbalance | handled by the metric (AP) and, in the eight-cell matrix, by an optional class-weight switch; the final RF is unweighted | reweighting barely moves the ranking but rescales the probabilities, and the frozen-threshold protocol is defined on that scale |
+| Split | stratified 70/30, seed 42, locked before modelling | keeps the 3.39% prevalence in both halves (237 / 102 positives) |
+
+`tests/test_ai4i_leakage.py` and `tests/test_ai4i_audit.py` assert the flag ban and the
+split disjointness, so the preprocessing cannot silently drift back to using a flag.
+
 ---
 
 ## 4. Methodology: Discipline Before Results
@@ -158,6 +179,26 @@ Four model classes on identical folds, identical seeds:
 Random Forest ranked first on OOF and advanced. We report the mean ordering only; the
 RF–HistGB gap (0.0202) is within fold-level variation and we make no significance claim.
 
+**Model and hyperparameter rationale.** The final model is the scikit-learn default
+`RandomForestClassifier` apart from the tree count, which was fixed in the pre-registered
+configuration:
+
+| Parameter | Value | Why this value |
+|---|---|---|
+| `n_estimators` | 300 | OOF AP is flat past roughly 200 trees; 300 keeps the Monte-Carlo variance of the ensemble small at about 19 s runtime |
+| `max_features` | `sqrt` (default) | decorrelates the trees; with 9 input columns the default is not restrictive |
+| `min_samples_leaf` | 1 (default) | the failure regions are narrow (HDF is a corner in speed x delta_t), so coarser leaves would erase them |
+| `class_weight` | none | the operating point is a threshold on probabilities, and reweighting rescales exactly those probabilities |
+| `random_state` | 42 | the forest itself is reproducible; the folds use 42 / 2026 / 3050 |
+| tuned on OOF? | no | 4, item 4: no grid search. The only choices made on OOF were the model class (5.2) and, later, the feature set (5.6) |
+
+Two footnotes on the numbers above. (i) The CART C7 value is 0.5811 in
+`configs/ai4i_selected.yaml` (written by `run_ai4i_matrix.py`) and 0.5817 in
+`stronger_models_check.py`: the same cell computed by two scripts, a 0.0006 difference
+that changes no ranking. (ii) The logistic-regression figure is the best of its four
+matrix cells (C3, 0.519); the raw-feature cell C1 is 0.480.
+
+
 ### 5.3 Final model: Random Forest (evaluation #2, disclosed)
 
 The final RF was refitted on all 7,000 training rows and evaluated once on the locked
@@ -176,6 +217,17 @@ The choice between operating points is a business-cost decision, not a statistic
 the zero-false-alarm style of CART costs 43 misses; pushing recall to 86% costs 15 false
 alarms. The threshold must be re-set against the plant's cost matrix.
 
+**Qualitative assessment.** The model is best read as a ranking device. At the F1-max
+operating point it would put 86 of the 102 real failures on the inspection list and send
+9 healthy machines there, which is the right shape for a plant that can inspect a small
+share of the fleet per shift. It is not a drop-in controller: it cannot see a wear
+trajectory, it cannot separate a machine that is about to fail from one that has just had
+a tool change (the 16 misses sit in exactly that window), and its probabilities are not
+calibrated, so the score it outputs is only meaningful through the frozen threshold. What
+would change our mind: a cost-weighted utility analysis at the plant's own false-alarm
+price, and a temporal feature that survives a proper sequence split.
+
+
 ### 5.4 Interpretation
 
 Permutation importance on the test set (5 repeats, AP scoring):
@@ -193,6 +245,11 @@ Permutation importance on the test set (5 repeats, AP scoring):
 The model reads exactly the channels the failure physics implies: speed and temperature
 difference (heat dissipation), power (power window), wear (tool life). The two raw
 temperatures carry no signal beyond their difference — precisely what the EDA predicted.
+
+The permutation pass reads the test set inside the same script run as evaluation #2
+(`run_rf_final.py`), which is why it is disclosed here rather than counted as a separate
+model evaluation: it ranks features, and it selects nothing.
+
 
 **Missed-failure profile.** The 16 misses have a median tool wear of ~213 min with
 near-normal torque and power — end-of-life tool-wear draws, invisible to any single
@@ -225,7 +282,7 @@ extraction costs or buys.
 Section 5.2 compares model classes on a fixed feature set. This section asks the
 complementary question: **which derived column earns its place, and what does the act
 of extracting it buy?** Every rung below is arithmetic on columns of the csv — no
-documented threshold appears anywhere (limitation 2 covers the opposite act).
+documented threshold appears anywhere — the five flag columns and the published rule constants stay excluded (4, items 1 and 3).
 
 Each derived column is added **on its own** to the raw sensor set, so its delta answers
 "what does this one extraction buy?" rather than "what does the nth addition buy after
@@ -307,18 +364,34 @@ temperature slightly raises the score, because delta_t already carries that diff
 
 ---
 
-## 7. Team Workflow
+## 7. Course alignment
+
+| Course topic | How it is used here | Where |
+|---|---|---|
+| Descriptive statistics and EDA | prevalence, per-column distributions, Spearman matrix, the "no single feature separates the classes" finding | 3.1, 3.4 |
+| Classification metrics | confusion matrix, precision / recall / F1, PR curve and Average Precision, ROC-AUC; why accuracy is the wrong headline at 3.39% prevalence | 3.1, 5.3 |
+| Tree models (CART) | depth-4 CART as the interpretable baseline, plus the depth sweep that explains why it plateaus | 5.1 |
+| Ensemble methods (bagging, boosting) | Random Forest (bagging) against HistGradientBoosting (boosting) on identical folds | 5.2 |
+| Model capacity and bias-variance | "trees eat feature engineering": C5 to C7 gains +0.173 while logistic regression gains +0.039 | 5.1 |
+| Cross-validation and model selection | 5 folds x 3 seeds OOF, paired standard deviation, the pre-registered near-tie rule | 5.1, 5.2 |
+| Class imbalance | prevalence, optional class weights, the F1-max threshold, and the trade of a false alarm against a missed failure | 3.1, 5.3 |
+| Feature importance and interpretability | permutation importance, and recovering the decision boundaries from the training set alone | 5.4, 5.5 |
+| Reproducibility and responsible use of data | leakage isolation, disclosed test-set use, fixed seeds, one artifact per number | 4, 6 |
+
+---
+
+## 8. Team Workflow
 
 Work proceeded through GitHub pull requests with reviewable histories: the main
 pipeline (PR #9), a revert-and-reapply cycle to preserve history transparently
 (PR #10, reapply commit), the Random Forest re-evaluation, a presentation-content
 baseline, and the dataset-only-inputs branch. Presentation duties were split into
 three blocks (problem & data / method & results / interpretation & limits) with
-rehearsed handoffs; a shared Q&A evidence page maps every claim to a file path.
+rehearsed handoffs; a shared Q&A evidence page maps every claim to a file path. The deck has 14 slides and the slot is 11 minutes plus 4 minutes of Q&A for a three-student group; each speaker's block is timed separately, and every number that appears on a slide appears in this report.
 
 ---
 
-## 8. Limitations
+## 9. Limitations
 
 1. **Synthetic data.** AI4I is simulator-generated; transfer to a real production line
    requires recalibration and external validation.
@@ -337,7 +410,7 @@ rehearsed handoffs; a shared Q&A evidence page maps every claim to a file path.
 
 ---
 
-## 9. Conclusion
+## 10. Conclusion
 
 With pre-registered features, OOF-only selection, and a frozen threshold, a Random
 Forest on routine sensor channels detects **84% of machine failures at 90.5% precision**,
