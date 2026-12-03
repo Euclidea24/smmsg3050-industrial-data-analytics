@@ -1,0 +1,5 @@
+candidate,oof_ap_mean,oof_ap_std,oof_ap_pooled
+ens(RF+LGBM),0.9011,0.0332,0.9026
+RF-tuned-PHYS,0.8991,0.0308,0.9006
+ens(RF+LGBM+HistGB),0.8991,0.0328,0.9006
+RF-PHYS (round1 winner),0.8971,0.034,0.9004

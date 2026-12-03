@@ -1,0 +1,41 @@
+,,0,1
+Air temperature [K],count,9661.0,339.0
+Air temperature [K],mean,299.9739985508746,300.88643067846607
+Air temperature [K],std,1.9907479694438195,2.071472606797602
+Air temperature [K],min,295.3,295.6
+Air temperature [K],25%,298.3,299.1
+Air temperature [K],50%,300.0,301.6
+Air temperature [K],75%,301.5,302.5
+Air temperature [K],max,304.5,304.4
+Process temperature [K],count,9661.0,339.0
+Process temperature [K],mean,309.99556981678916,310.2902654867257
+Process temperature [K],std,1.4868460647646986,1.3636856993841047
+Process temperature [K],min,305.7,306.1
+Process temperature [K],25%,308.8,309.5
+Process temperature [K],50%,310.0,310.4
+Process temperature [K],75%,311.1,311.2
+Process temperature [K],max,313.8,313.7
+Rotational speed [rpm],count,9661.0,339.0
+Rotational speed [rpm],mean,1540.2600144912535,1496.486725663717
+Rotational speed [rpm],std,167.39473403228348,384.94354727230365
+Rotational speed [rpm],min,1168.0,1181.0
+Rotational speed [rpm],25%,1429.0,1326.5
+Rotational speed [rpm],50%,1507.0,1365.0
+Rotational speed [rpm],75%,1615.0,1421.5
+Rotational speed [rpm],max,2695.0,2886.0
+Torque [Nm],count,9661.0,339.0
+Torque [Nm],mean,39.62965531518476,50.16814159292036
+Torque [Nm],std,9.472080111077105,16.374498133978197
+Torque [Nm],min,12.6,3.8
+Torque [Nm],25%,33.1,45.95
+Torque [Nm],50%,39.9,53.7
+Torque [Nm],75%,46.3,61.2
+Torque [Nm],max,70.0,76.6
+Tool wear [min],count,9661.0,339.0
+Tool wear [min],mean,106.69371700652107,143.78171091445427
+Tool wear [min],std,62.94579046389409,72.75987593568681
+Tool wear [min],min,0.0,0.0
+Tool wear [min],25%,52.0,84.5
+Tool wear [min],50%,107.0,165.0
+Tool wear [min],75%,160.0,207.5
+Tool wear [min],max,246.0,253.0
