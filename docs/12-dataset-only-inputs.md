@@ -1,8 +1,9 @@
 # 12 · Dataset-only inputs (no documented failure threshold in any feature)
 
-**Status:** experiment, ready to be re-run on the sklearn environment
+**Status:** experiment, executed on the sklearn environment
 **Script:** `scripts/run_ai4i_dataset_only.py`
-**Related:** `scripts/run_ap97.py` (previous round, retired to a comparison role), `reports/tables/ap98_numpy_reimpl.json`
+**Artifact:** `reports/tables/ap98_test_metrics.json`
+**Related:** `scripts/run_ap97.py` (previous round, retired to a comparison role)
 
 ## 1. Why this file exists
 
@@ -50,36 +51,42 @@ No threshold, no flag column, no label. That is the whole feature engineering.
 
 ## 4. Results
 
-Same protocol throughout: stratified 70/30 (`random_state=42`), 7,000 train / 3,000 test,
-threshold from 5-fold OOF on **train only**, the test set evaluated **once**.
+Protocol: 5-fold × 3-seed OOF on the 7,000 training rows; the test set is evaluated **once**, for the
+OOF winner only; the threshold is the F1 maximum of the pooled OOF, frozen before that run.
 
-| Config | Test AP | ROC-AUC | 95% CI |
-|---|---:|---:|---|
-| `RF-RAW` | 0.7340 | 0.9513 | [0.653, 0.807] |
-| **`RF-COLPAIR`** | **0.8437** | 0.9545 | [0.775, 0.902] |
-| `RF-MARGIN` (not admissible) | 0.8620 | 0.9682 | [0.800, 0.920] |
+| Config | Columns | OOF AP (5×3) | Test AP | 95% CI |
+|---|---:|---|---|---|
+| `RF-RAW` | 8 | 0.7726 (pooled 0.7773) | — not evaluated | — |
+| **`RF-COLPAIR`** ← winner | 10 | **0.8706** | **0.9015** | [0.8481, 0.9466] |
+| `RF-MARGIN` (not admissible) | 16 | 0.8971 (pooled 0.9004) | 0.9158 | [0.8625, 0.9575] |
 
-Operating point of the winner (`RF-COLPAIR`, threshold 0.3959 from OOF):
+Operating point of the winner at the frozen threshold **0.3789**:
 
 ```
-TP 78   FP 7   FN 24   TN 2891     precision 0.918   recall 0.765
+TP 86   FP 9   FN 16   TN 2889     precision 0.9053   recall 0.8431
 ```
 
-### How much were the documented thresholds worth?
+### What the six documented thresholds are worth
 
-| Step | Δ AP |
-|---|---:|
-| `RF-RAW` → `RF-COLPAIR` (ΔT, power) | **+0.1097** |
-| `RF-COLPAIR` → `RF-MARGIN` (six threshold features) | **+0.0183** |
+| Comparison | OOF AP | Test AP |
+|---|---:|---:|
+| `RF-COLPAIR` → `RF-MARGIN` | **+0.0258** | **+0.0143** |
 
-The six threshold features are worth **about one sixth** of what two plain column
-arithmetics are worth, and the two confidence intervals overlap ([0.775, 0.902] vs [0.800, 0.920]).
-So the earlier high score does not rest on the thresholds; it rests on the sensors.
+Both increments sit inside the fold-level SD (0.034–0.038) and inside the test confidence interval,
+so they are not claimed as an improvement.
 
-> **Numbers in this table come from a numpy re-implementation** (this machine has no
-> scikit-learn). The same feature set scores 0.8620 here against 0.9158 for the sklearn
-> pipeline — a gap of about 0.054 that is implementation, not method. Run the script to
-> replace these with the canonical values.
+### Note on the interim numbers
+
+An earlier revision of this file quoted **0.8437 / 0.8620** for the two configs. Those came from a
+**numpy re-implementation** used while scikit-learn was unavailable; they are **superseded** by the
+sklearn run above and are not comparable in absolute value. The ranking and the sign of the increments
+were the same, which is why they were useful as an interim signal.
+
+### Note on what is actually new here
+
+`RF-COLPAIR` is exactly the feature set of the earlier plain-RF baseline, so its AP is unchanged at
+**0.9015**. The contribution of this round is the **policy plus the guard**, not a higher score —
+and that is the honest way to report it.
 
 ## 5. How to reproduce
 
@@ -87,15 +94,13 @@ So the earlier high score does not rest on the thresholds; it rests on the senso
 python scripts/run_ai4i_dataset_only.py
 ```
 
-It prints the policy guard, the OOF screening over four configs, the single test evaluation,
-and writes `reports/tables/ap98_oof_screening.csv` + `reports/tables/ap98_test_metrics.json`.
+It prints the policy guard, the OOF screening, the single test evaluation, and writes
+`reports/tables/ap98_oof_screening.csv` + `reports/tables/ap98_test_metrics.json`.
 
 ## 6. One-paragraph answer to "did you feed the model a hint?"
 
 > The model inputs are the five sensor columns and the product type, plus two quantities computed
-> from the same row — ΔT = process − air temperature, and power = torque × rotational speed.
-> None of the documented failure thresholds (8.6 K, 1380 rpm, 3500/9000 W, 11000/12000/13000 min·Nm)
-> appears anywhere in the feature code; the script asserts this with `inspect.getsource` before it runs.
-> Measured against the same split, adding all six threshold-derived features back moves AP from
-> 0.8437 to 0.8620 — an increment of 0.018 whose confidence interval overlaps the baseline.
-> The thresholds are worth little; the sensors are worth a lot.
+> from the same row — ΔT = process − air temperature, and power = torque × rotational speed. Without
+> any documented threshold, AP is 0.9015. Adding all six threshold-derived features back moves AP to
+> 0.9158 — an increment of 0.0143 whose confidence interval overlaps the baseline, so we do not count
+> it as an improvement. The thresholds are worth little; the sensors are worth a lot.
